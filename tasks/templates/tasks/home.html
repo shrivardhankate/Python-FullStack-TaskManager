@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background-color: #f1f5f9;
+    }
+
+    header {
+        background-color: #172554;
+        color: white;
+        padding: 20px;
+    }
+
+    header h1 {
+        margin: 0;
+    }
+
+    main {
+        max-width: 1000px;
+        margin: auto;
+        padding: 25px;
+    }
+
+    .stats {
+        display: flex;
+        gap: 15px;
+    }
+
+    .card {
+        background-color: white;
+        padding: 20px;
+        border-radius: 10px;
+        flex: 1;
+        text-align: center;
+    }
+
+    .card p {
+        font-size: 30px;
+        font-weight: bold;
+        color: #2563eb;
+    }
+
+    section {
+        background-color: white;
+        padding: 20px;
+        margin-top: 20px;
+        border-radius: 10px;
+    }
+
+    input {
+        padding: 12px;
+        width: 60%;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+    }
+
+    button {
+        background-color: #2563eb;
+        color: white;
+        padding: 12px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background-color: #1d4ed8;
+    }
+
+    .task-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 0;
+    border-bottom: 1px solid #ddd;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.completed {
+    text-decoration: line-through;
+    color: gray;
+}
+
+.complete-btn {
+    background-color: #16a34a;
+}
+
+.edit-btn {
+    background-color: #d97706;
+}
+
+.delete-btn {
+    background-color: #dc2626;
+}
+
+.complete-btn:hover {
+    background-color: #15803d;
+}
+
+.edit-btn:hover {
+    background-color: #b45309;
+}
+
+.delete-btn:hover {
+    background-color: #b91c1c;
+}
+select {
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+input[type="date"] {
+    width: auto;
+}
+
+.filter-form {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    align-items: center;
+}
+
+.filter-form input {
+    width: auto;
+}
+
+.priority-high {
+    color: #dc2626;
+    font-weight: bold;
+}
+
+.priority-medium {
+    color: #d97706;
+    font-weight: bold;
+}
+
+.priority-low {
+    color: #16a34a;
+    font-weight: bold;
+}
+
+.deadline {
+    font-size: 13px;
+    color: gray;
+}
+</style>
+
+</head>
+<body>
+    
+<header>
+    <h1>Task Manager</h1>
+
+    <p>Welcome, {{ request.user.username }}</p>
+
+    <form method="POST" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit">Logout</button>
+    </form>
+</header>
+
+
+    <main>
+        <h2>
+            My Dashboard
+        </h2>
+
+        <div class="stats">
+            <div class="card">
+                <h3>Total Tasks</h3>
+                <p>{{ total }}</p>
+            </div>
+
+            <div class="card">
+                <h3>In Progress</h3>
+                <p>{{ pending }}</p>
+            </div>
+
+            <div class="card">
+                <h3>Completed</h3>
+                <p>{{ completed }}</p>
+            </div>
+        </div>
+
+        
+
+<section>
+    <h2>Add New Task</h2>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <input type="text"
+               name="title"
+               placeholder="Task title"
+               maxlength="200"
+               required>
+
+        <label>Priority:</label>
+
+        <select name="priority">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+        </select>
+
+        <label>Deadline:</label>
+
+        <input type="date" name="deadline">
+
+        <button type="submit">Add Task</button>
+
+    </form>
+</section>
+
+
+        
+
+<section>
+    <h2>My Tasks</h2>
+
+
+<form method="GET" class="filter-form">
+
+    <input type="text"
+           name="search"
+           value="{{ search }}"
+           placeholder="Search tasks...">
+
+    <select name="status">
+
+        <option value="all">All Tasks</option>
+
+        <option value="pending"
+            {% if status == 'pending' %}selected{% endif %}>
+            In Progress
+        </option>
+
+        <option value="completed"
+            {% if status == 'completed' %}selected{% endif %}>
+            Completed
+        </option>
+
+    </select>
+
+    <select name="priority">
+
+        <option value="all">All Priorities</option>
+
+        <option value="high"
+            {% if priority == 'high' %}selected{% endif %}>
+            High
+        </option>
+
+        <option value="medium"
+            {% if priority == 'medium' %}selected{% endif %}>
+            Medium
+        </option>
+
+        <option value="low"
+            {% if priority == 'low' %}selected{% endif %}>
+            Low
+        </option>
+
+    </select>
+
+    <button type="submit">Filter</button>
+
+    <a href="{% url 'home' %}">Reset</a>
+
+</form>
+
+
+    {% for task in tasks %}
+
+    <div class="task-row">
+
+        
+<div>
+    <span class="{% if task.completed %}completed{% endif %}">
+        {{ task.title }}
+    </span>
+
+    <p class="priority-{{ task.priority }}">
+        Priority: {{ task.get_priority_display }}
+    </p>
+
+    <p class="deadline">
+        Deadline:
+        {{ task.deadline|date:"d M Y"|default:"Not set" }}
+    </p>
+</div>
+
+
+        <div class="actions">
+
+            <form method="POST"
+                  action="{% url 'complete_task' task.id %}">
+                {% csrf_token %}
+
+                <button class="complete-btn">
+                    {% if task.completed %}
+                        Undo
+                    {% else %}
+                        Complete
+                    {% endif %}
+                </button>
+            </form>
+
+            <button type="button" class="edit-btn"
+                    onclick="showEdit('{{ task.id }}')">
+                Edit
+            </button>
+
+            <form method="POST"
+                  action="{% url 'delete_task' task.id %}"
+                  onsubmit="return confirmDelete()">
+                {% csrf_token %}
+
+                <button class="delete-btn">
+                    Delete
+                </button>
+            </form>
+
+        </div>
+
+    </div>
+
+    <form method="POST"
+          action="{% url 'edit_task' task.id %}"
+          id="edit-{{ task.id }}"
+          style="display: none;">
+
+        {% csrf_token %}
+
+        <input type="text" name="title"
+               value="{{ task.title }}"
+               maxlength="200" required>
+
+        <button type="submit">Save</button>
+
+    </form>
+
+    {% empty %}
+        <p>No tasks available.</p>
+    {% endfor %}
+
+</section>
+
+
+    </main>
+</body>
+
+
+<script>
+
+    function showEdit(taskId) {
+
+        let form = document.getElementById(
+            "edit-" + taskId
+        );
+
+        if (form.style.display === "none") {
+            form.style.display = "block";
+        } else {
+            form.style.display = "none";
+        }
+    }
+
+    function confirmDelete() {
+        return confirm(
+            "Are you sure you want to delete this task?"
+        );
+    }
+
+</script>
+
+</html>
